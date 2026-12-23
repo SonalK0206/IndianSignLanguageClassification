@@ -23,7 +23,7 @@ POSE_IDS = [0, 11, 12, 13, 14, 15, 16]      # nose, shoulders, elbows, wrists
 POSE_W, HAND_W, HAND_CONF = 960, 1280, 0.3  # must match training preprocessing
 MODEL_FILES = ["landmark_lstm_q.tflite", "classes.json", "hand.task", "pose.task"]
 
-st.set_page_config(page_title="ISL Greetings Recognition", page_icon="🤟")
+st.set_page_config(page_title="ISL Greetings Recognition", page_icon="🤟", layout="wide")
 
 
 # ---------- resources ----------
@@ -219,9 +219,8 @@ recorder_component = st.components.v2.component(
     html='<button type="button">Start recording (3 seconds)</button>'
          '<p aria-live="polite"></p><video muted playsinline hidden></video>',
     css="""
-    button { padding: .5rem 1rem; cursor: pointer; font-family: var(--st-font);
-             color: var(--st-text-color); background: var(--st-secondary-background-color);
-             border: 1px solid var(--st-border-color); border-radius: var(--st-button-radius); }
+    button { padding: .6rem 1.2rem; cursor: pointer; font-family: var(--st-font);
+             color: #fff; background: #B4532F; border: 0; border-radius: var(--st-button-radius); }
     button:disabled { opacity: .5; cursor: wait; }
     p { font-family: var(--st-font); color: var(--st-text-color); }
     video { width: 100%; max-width: 480px; transform: scaleX(-1); }
@@ -246,17 +245,35 @@ def classify(data, suffix):
         return
     order = np.argsort(probs)[::-1][:3]
     best = order[0]
-    if probs[best] >= threshold:
-        st.success(f"Predicted sign: **{classes[best]}**  ({probs[best]:.0%} confidence)")
-    else:
-        st.warning(f"Unrecognised (best guess: {classes[best]}, {probs[best]:.0%} confidence)")
-    st.subheader("Top 3")
+    known = probs[best] >= threshold
+    left, right = st.columns(2)
+    left.metric("Predicted sign", classes[best] if known else "Unrecognised", border=True)
+    right.metric("Confidence", f"{probs[best]:.0%}", border=True)
+    if not known:
+        st.warning(f"Below the threshold. Closest match: {classes[best]}")
+    st.markdown("**Top 3 predictions**")
     for i in order:
         p = float(np.clip(probs[i], 0, 1))
         st.progress(p, text=f"{classes[i]}: {p:.0%}")
 
 
 # ---------- UI ----------
+st.markdown("""
+<style>
+.stApp, header[data-testid="stHeader"] { background: #F4EBDD; }
+.stApp, .stApp h1, .stApp h2, .stApp h3, .stApp p, .stApp label, .stApp li,
+[data-testid="stMetricValue"] { color: #3B2A21; }
+[data-testid="stSidebar"] { background: #8F3F25; }
+[data-testid="stSidebar"] :is(h2, p, label, li, div) { color: #FBF3E6; }
+[data-testid="stMetric"], [data-testid="stFileUploaderDropzone"] {
+    background: #EADBC3; border-color: #CFB895; }
+.stTabs [aria-selected="true"] p { color: #B4532F; }
+.stProgress [role="progressbar"] > div > div > div { background: #B4532F; }
+[data-testid="stFileUploaderDropzone"] button { background: #B4532F; border: 0; }
+[data-testid="stFileUploaderDropzone"] button * { color: #fff; }
+</style>
+""", unsafe_allow_html=True)
+
 st.title("Indian Sign Language greetings recognition")
 
 missing = [f for f in MODEL_FILES if not (HERE / f).exists()]
@@ -265,21 +282,37 @@ if missing:
     st.stop()
 
 hand_det, pose_det, interp, classes, lock = load_resources()
-st.caption("Isolated signs only: " + ", ".join(classes))
-threshold = st.sidebar.slider("Confidence threshold", 0.0, 1.0, 0.5, 0.05,
-                              help="Below this, the app shows 'Unrecognised'.")
-mode = st.radio("Input", ["Upload a video", "Record from webcam"], horizontal=True)
 
-if mode == "Upload a video":
-    up = st.file_uploader("Video file", type=["mp4", "mov", "avi", "mkv", "webm"])
-    if up:
-        st.video(up)
-        classify(up.getvalue(), Path(up.name).suffix)
-else:
-    st.write("Stand so your head, shoulders and both hands are visible. "
-             "Start with your hands down, sign once, then lower them.")
-    result = recorder_component(key="recorder", on_clip_change=lambda: None)
-    if result.clip:
-        data = base64.b64decode(result.clip["data"])
-        st.video(data, format="video/mp4" if result.clip["ext"] == ".mp4" else "video/webm")
-        classify(data, result.clip["ext"])
+with st.sidebar:
+    st.header("Settings")
+    threshold = st.slider("Confidence threshold", 0.0, 1.0, 0.5, 0.05,
+                          help="Below this, the app shows 'Unrecognised'.")
+    st.header("Supported signs")
+    st.markdown("\n".join(f"- {c}" for c in classes))
+
+input_col, result_col = st.columns(2, gap="large")
+clip = None  # (bytes, file suffix)
+
+with input_col, st.container(border=True):
+    st.subheader("Input")
+    upload_tab, record_tab = st.tabs(["Upload a video", "Record from webcam"])
+    with upload_tab:
+        up = st.file_uploader("Video file", type=["mp4", "mov", "avi", "mkv", "webm"])
+        if up:
+            st.video(up)
+            clip = (up.getvalue(), Path(up.name).suffix)
+    with record_tab:
+        st.write("Keep your head, shoulders and both hands in view. "
+                 "Start with your hands down, sign once, then lower them.")
+        result = recorder_component(key="recorder", on_clip_change=lambda: None)
+        if result.clip:
+            data = base64.b64decode(result.clip["data"])
+            st.video(data, format="video/mp4" if result.clip["ext"] == ".mp4" else "video/webm")
+            clip = (data, result.clip["ext"])  # a new recording takes priority
+
+with result_col, st.container(border=True):
+    st.subheader("Result")
+    if clip:
+        classify(*clip)
+    else:
+        st.info("Upload or record a sign to see the prediction here.")
