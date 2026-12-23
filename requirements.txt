@@ -1,0 +1,5 @@
+streamlit>=1.51
+mediapipe
+numpy
+tensorflow-cpu; sys_platform == "linux"
+tensorflow; sys_platform != "linux"
