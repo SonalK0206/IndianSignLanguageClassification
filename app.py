@@ -271,6 +271,8 @@ st.markdown("""
 .stProgress [role="progressbar"] > div > div > div { background: #6B52A3; }
 [data-testid="stFileUploaderDropzone"] button { background: #6B52A3; border: 0; }
 [data-testid="stFileUploaderDropzone"] button * { color: #fff; }
+[data-testid="stAlertContainer"] { background: #E6DEF4; }
+[data-testid="stAlertContainer"] * { color: #2F2A3D; }
 </style>
 """, unsafe_allow_html=True)
 
