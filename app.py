@@ -260,16 +260,16 @@ def classify(data, suffix):
 # ---------- UI ----------
 st.markdown("""
 <style>
-.stApp, header[data-testid="stHeader"] { background: #F4EBDD; }
+.stApp, header[data-testid="stHeader"] { background: #FAF8F5; }
 .stApp, .stApp h1, .stApp h2, .stApp h3, .stApp p, .stApp label, .stApp li,
-[data-testid="stMetricValue"] { color: #3B2A21; }
-[data-testid="stSidebar"] { background: #8F3F25; }
-[data-testid="stSidebar"] :is(h2, p, label, li, div) { color: #FBF3E6; }
+[data-testid="stMetricValue"] { color: #2F2A3D; }
+[data-testid="stSidebar"] { background: #E6DEF4; }
+[data-testid="stSidebar"] :is(h2, p, label, li, div) { color: #2F2A3D; }
 [data-testid="stMetric"], [data-testid="stFileUploaderDropzone"] {
-    background: #EADBC3; border-color: #CFB895; }
-.stTabs [aria-selected="true"] p { color: #B4532F; }
-.stProgress [role="progressbar"] > div > div > div { background: #B4532F; }
-[data-testid="stFileUploaderDropzone"] button { background: #B4532F; border: 0; }
+    background: #F1ECF9; border-color: #CFC2E8; }
+.stTabs [aria-selected="true"] p { color: #6B52A3; }
+.stProgress [role="progressbar"] > div > div > div { background: #6B52A3; }
+[data-testid="stFileUploaderDropzone"] button { background: #6B52A3; border: 0; }
 [data-testid="stFileUploaderDropzone"] button * { color: #fff; }
 </style>
 """, unsafe_allow_html=True)
